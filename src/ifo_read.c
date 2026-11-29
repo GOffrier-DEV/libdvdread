@@ -3222,6 +3222,9 @@ static int ifoRead_PGCIT_internal(ifo_handle_t *ifofile, pgcit_t *pgcit,
                                   unsigned int offset) {
   struct ifo_handle_private_s *ifop = PRIV(ifofile);
   int i, info_length;
+#ifdef DVD360_LOGGING
+  int unique_pgc_reads = 0;
+#endif
   uint8_t *data, *ptr;
 
   if(!DVDFileSeek_(ifop->file, offset))
@@ -3238,6 +3241,10 @@ static int ifoRead_PGCIT_internal(ifo_handle_t *ifofile, pgcit_t *pgcit,
      Magic Knight Rayearth Daybreak is mastered very strange and has
      Titles with 0 PTTs. */
   CHECK_VALUE(pgcit->nr_of_pgci_srp < 10000); /* ?? seen max of 1338 */
+#ifdef DVD360_LOGGING
+  Log2(ifop->ctx, "IFO PGCIT table: entries=%d bytes=%u",
+       pgcit->nr_of_pgci_srp, pgcit->last_byte + 1);
+#endif
 
   if (pgcit->nr_of_pgci_srp == 0) {
     pgcit->pgci_srp = NULL;
@@ -3288,6 +3295,9 @@ static int ifoRead_PGCIT_internal(ifo_handle_t *ifofile, pgcit_t *pgcit,
       goto fail;
     }
     pgcit->pgci_srp[i].pgc->ref_count = 1;
+#ifdef DVD360_LOGGING
+    ++unique_pgc_reads;
+#endif
     if(!ifoRead_PGC(ifofile, pgcit->pgci_srp[i].pgc,
                     offset + pgcit->pgci_srp[i].pgc_start_byte)) {
       Log0(ifop->ctx, "Unable to read invalid PCG");
@@ -3297,6 +3307,10 @@ static int ifoRead_PGCIT_internal(ifo_handle_t *ifofile, pgcit_t *pgcit,
     }
   }
 
+#ifdef DVD360_LOGGING
+  if (unique_pgc_reads)
+    Log2(ifop->ctx, "IFO PGCIT PGC bodies loaded: %d", unique_pgc_reads);
+#endif
   return 1;
 fail:
   free(pgcit->pgci_srp);
